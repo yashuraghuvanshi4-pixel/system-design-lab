@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 IST = timezone(timedelta(hours=5, minutes=30))
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 ALLOWED_PREFIXES = ("src/system_design_lab/", "tests/", "docs/")
 MAX_ATTEMPTS = 3
 API_TIMEOUT_SECONDS = 120
