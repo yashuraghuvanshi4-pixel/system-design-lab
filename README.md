@@ -24,6 +24,7 @@ make demo
 | Day | Module | Code | Tests | Guide |
 | --- | --- | --- | --- | --- |
 | 01 | Token Bucket & Sliding Window Log Rate Limiter | [`rate_limiter/`](src/system_design_lab/rate_limiter/) | [`test_rate_limiter.py`](tests/test_rate_limiter.py) | [`01-rate-limiter.md`](docs/01-rate-limiter.md) |
+| 02 | Fixed Window & Sliding Window Counter Rate Limiter | [`rate_limiter/`](src/system_design_lab/rate_limiter/) | [`test_rate_limiter_counters.py`](tests/test_rate_limiter_counters.py) | [`02-rate-limiter-counters.md`](docs/02-rate-limiter-counters.md) |
 
 ## Daily Roadmap & Progress
 

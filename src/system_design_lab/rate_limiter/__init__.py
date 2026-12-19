@@ -1,10 +1,13 @@
-"""Rate limiting algorithms for protecting services and APIs."""
+from __future__ import annotations
 
+from .fixed_window import FixedWindowCounterRateLimiter
 from .sliding_window import SlidingWindowLogRateLimiter
-from .token_bucket import RateLimitResult, TokenBucketRateLimiter
+from .sliding_window_counter import SlidingWindowCounterRateLimiter
+from .token_bucket import TokenBucketRateLimiter
 
 __all__ = [
-    "RateLimitResult",
-    "SlidingWindowLogRateLimiter",
     "TokenBucketRateLimiter",
+    "SlidingWindowLogRateLimiter",
+    "FixedWindowCounterRateLimiter",
+    "SlidingWindowCounterRateLimiter",
 ]

@@ -5,7 +5,12 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .rate_limiter import SlidingWindowLogRateLimiter, TokenBucketRateLimiter
+from .rate_limiter import (
+    FixedWindowCounterRateLimiter,
+    SlidingWindowCounterRateLimiter,
+    SlidingWindowLogRateLimiter,
+    TokenBucketRateLimiter,
+)
 
 
 class _StepClock:
@@ -43,8 +48,33 @@ def _demo_rate_limiter() -> int:
     return 0
 
 
+def _demo_rate_limiter_counters() -> int:
+    print("=== Rate Limiter Counters Simulation ===")
+
+    print("\n1. Fixed Window Counter (max_requests=3, window=10s)")
+    fw_clock = _StepClock()
+    fw = FixedWindowCounterRateLimiter(max_requests=3, window_seconds=10.0, clock=fw_clock)
+    for t in [1.0, 3.0, 8.0, 9.5, 10.5, 12.0]:
+        fw_clock.now = t
+        res = fw.allow("user:charlie")
+        status = "ALLOW" if res.allowed else "DENY "
+        print(f"  t={t:>4.1f}s  request    -> {status}  remaining={res.remaining}  retry_after={res.retry_after:.2f}s")
+
+    print("\n2. Sliding Window Counter (max_requests=3, window=10s)")
+    swc_clock = _StepClock()
+    swc = SlidingWindowCounterRateLimiter(max_requests=3, window_seconds=10.0, clock=swc_clock)
+    for t in [8.0, 9.0, 9.5, 10.5]:
+        swc_clock.now = t
+        res = swc.allow("user:dave")
+        status = "ALLOW" if res.allowed else "DENY "
+        print(f"  t={t:>4.1f}s  request    -> {status}  remaining={res.remaining}  retry_after={res.retry_after:.2f}s")
+
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
+    "rate-limiter-counters": _demo_rate_limiter_counters,
 }
 
 
@@ -55,13 +85,17 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "module",
-        nargs="?",
-        default="rate-limiter",
-        choices=sorted(DEMOS.keys()),
+        nargs="*",
+        default=["rate-limiter"],
         help="Which module demo to run.",
     )
     args = parser.parse_args(argv)
-    return DEMOS[args.module]()
+    
+    # Support both single module string and list
+    mod = args.module[0] if isinstance(args.module, list) and args.module else args.module
+    if mod not in DEMOS:
+        mod = "rate-limiter"
+    return DEMOS[mod]()
 
 
 if __name__ == "__main__":

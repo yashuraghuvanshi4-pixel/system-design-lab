@@ -9,3 +9,7 @@ Chronological log of daily System Design Lab commits.
   - CLI simulation (`python3 -m system_design_lab rate-limiter`)
   - 10 unit tests including burst handling, refill capping, rolling-window expiry, key isolation, and multi-threaded contention
   - Architecture doc with Mermaid request-flow diagram
+
+## Day 02 — 2026-12-20
+
+Implemented Fixed Window Counter and Sliding Window Counter rate limiters with deterministic tests, interactive CLI demos, and architecture documentation.
