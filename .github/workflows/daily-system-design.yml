@@ -1,0 +1,66 @@
+name: Daily System Design Build
+
+on:
+  schedule:
+    # 03:30 UTC = 09:00 AM IST every day
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Run even if PROGRESS.md already has an entry for today (IST)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-system-design-build
+  cancel-in-progress: false
+
+jobs:
+  build-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Generate and verify today's milestone
+        id: build
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+        run: |
+          if [ -z "${GEMINI_API_KEY}" ]; then
+            echo "::error::GEMINI_API_KEY repository secret is not set. Add it in Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          EXTRA_ARGS=""
+          if [ "${{ inputs.force }}" = "true" ]; then
+            EXTRA_ARGS="--force"
+          fi
+          python3 scripts/daily_gemini_build.py ${EXTRA_ARGS}
+
+      - name: Commit and push changes
+        if: steps.build.outputs.built == 'true'
+        env:
+          COMMIT_MESSAGE: ${{ steps.build.outputs.commit_message }}
+        run: |
+          git config user.name "Yash pal Singh"
+          git config user.email "285141001+yashuraghuvanshi4-pixel@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No staged changes to commit."
+            exit 0
+          fi
+          git commit -m "${COMMIT_MESSAGE}"
+          git push origin HEAD:main
