@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "system-design-lab"
+version = "0.1.0"
+description = "Hands-on implementations, simulations, tests, and architecture guides for core system design concepts."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "yashu" }]
+
+[tool.setuptools.packages.find]
+where = ["src"]

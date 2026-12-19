@@ -1,0 +1,46 @@
+# System Design Lab
+
+A daily, hands-on engineering repository of **runnable system design building blocks**, deterministic unit tests, benchmarks, and Mermaid architecture notes — implemented in clean, zero-dependency Python 3.
+
+## Quick Start
+
+```bash
+# Run all unit tests
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+
+# Run a module simulation
+PYTHONPATH=src python3 -m system_design_lab rate-limiter
+```
+
+Or with `make`:
+
+```bash
+make test
+make demo
+```
+
+## Implemented Modules
+
+| Day | Module | Code | Tests | Guide |
+| --- | --- | --- | --- | --- |
+| 01 | Token Bucket & Sliding Window Log Rate Limiter | [`rate_limiter/`](src/system_design_lab/rate_limiter/) | [`test_rate_limiter.py`](tests/test_rate_limiter.py) | [`01-rate-limiter.md`](docs/01-rate-limiter.md) |
+
+## Daily Roadmap & Progress
+
+- See [`ROADMAP.md`](ROADMAP.md) for the upcoming 30-day build plan.
+- See [`PROGRESS.md`](PROGRESS.md) for the chronological commit log.
+
+## Repository Structure
+
+```text
+system-design-lab/
+├── docs/                      # Architecture notes & Mermaid diagrams
+├── src/system_design_lab/     # Zero-dependency Python implementations
+├── tests/                     # Deterministic unit & concurrency tests
+├── ROADMAP.md                 # Ordered backlog for daily builds
+└── PROGRESS.md                # Daily build journal
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

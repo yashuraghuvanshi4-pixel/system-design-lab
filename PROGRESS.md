@@ -1,0 +1,11 @@
+# Daily Progress Log
+
+Chronological log of daily System Design Lab commits.
+
+## Day 01 — 2026-12-19
+- **Module**: Rate Limiter (`TokenBucketRateLimiter` & `SlidingWindowLogRateLimiter`)
+- **Highlights**:
+  - Thread-safe per-key rate limiting with injectable monotonic clock for deterministic tests
+  - CLI simulation (`python3 -m system_design_lab rate-limiter`)
+  - 10 unit tests including burst handling, refill capping, rolling-window expiry, key isolation, and multi-threaded contention
+  - Architecture doc with Mermaid request-flow diagram
