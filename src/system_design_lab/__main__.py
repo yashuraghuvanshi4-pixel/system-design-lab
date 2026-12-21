@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 
+from .consistent_hash import ConsistentHashRing
 from .rate_limiter import (
     FixedWindowCounterRateLimiter,
     SlidingWindowCounterRateLimiter,
@@ -72,9 +73,36 @@ def _demo_rate_limiter_counters() -> int:
     return 0
 
 
+def _demo_consistent_hash() -> int:
+    print("=== Consistent Hashing Ring with Virtual Nodes Simulation ===")
+    ring = ConsistentHashRing(replicas=50, nodes=["cache-node-1", "cache-node-2", "cache-node-3"])
+    print(f"Initial Nodes: {ring.nodes}")
+
+    keys = ["session:1001", "session:1002", "session:1003", "session:1004", "session:1005"]
+    print("\nRouting Keys to Nodes:")
+    for k in keys:
+        node = ring.get_node(k)
+        print(f"  {k} -> {node}")
+
+    print("\nAdding 'cache-node-4'...")
+    ring.add_node("cache-node-4")
+    for k in keys:
+        node = ring.get_node(k)
+        print(f"  {k} -> {node}")
+
+    print("\nRemoving 'cache-node-1'...")
+    ring.remove_node("cache-node-1")
+    for k in keys:
+        node = ring.get_node(k)
+        print(f"  {k} -> {node}")
+
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
     "rate-limiter-counters": _demo_rate_limiter_counters,
+    "consistent-hash": _demo_consistent_hash,
 }
 
 
@@ -91,7 +119,6 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     
-    # Support both single module string and list
     mod = args.module[0] if isinstance(args.module, list) and args.module else args.module
     if mod not in DEMOS:
         mod = "rate-limiter"

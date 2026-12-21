@@ -10,7 +10,7 @@ Each daily commit completes the **next unchecked item** below with:
 ## Phase 1: Traffic Control & Caching
 - [x] **Day 01** — Rate Limiter: Token Bucket & Sliding Window Log
 - [x] **Day 02** — Rate Limiter: Fixed Window Counter & Sliding Window Counter
-- [ ] **Day 03** — Consistent Hashing Ring with Virtual Nodes
+- [x] **Day 03** — Consistent Hashing Ring with Virtual Nodes
 - [ ] **Day 04** — LRU Cache (O(1) Doubly Linked List + Hash Map) with TTL
 - [ ] **Day 05** — LFU Cache (O(1) Frequency Buckets)
 - [ ] **Day 06** — Load Balancer: Round Robin, Weighted Round Robin & Least Connections
