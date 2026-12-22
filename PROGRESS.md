@@ -17,3 +17,9 @@ Implemented Fixed Window Counter and Sliding Window Counter rate limiters with d
 ## Day 03 — 2026-12-21
 
 Implemented **Consistent Hashing Ring with Virtual Nodes** under `src/system_design_lab/consistent_hash/` with binary search routing, replica placement, deterministic unit tests, and CLI demonstration.
+
+## Day 04 — 2026-12-22
+
+- Implemented **LRU Cache** with O(1) hash map and doubly linked list operations.
+- Added configurable **TTL** support with injectable clock for deterministic time-based eviction testing.
+- Created comprehensive unit tests in `tests/test_lru_cache.py` and architecture guide in `docs/04-lru-cache.md`.

@@ -26,6 +26,7 @@ make demo
 | 01 | Token Bucket & Sliding Window Log Rate Limiter | [`rate_limiter/`](src/system_design_lab/rate_limiter/) | [`test_rate_limiter.py`](tests/test_rate_limiter.py) | [`01-rate-limiter.md`](docs/01-rate-limiter.md) |
 | 02 | Fixed Window & Sliding Window Counter Rate Limiter | [`rate_limiter/`](src/system_design_lab/rate_limiter/) | [`test_rate_limiter_counters.py`](tests/test_rate_limiter_counters.py) | [`02-rate-limiter-counters.md`](docs/02-rate-limiter-counters.md) |
 | 03 | Consistent Hashing Ring with Virtual Nodes | [`consistent_hash/`](src/system_design_lab/consistent_hash/) | [`test_consistent_hash.py`](tests/test_consistent_hash.py) | [`03-consistent-hash.md`](docs/03-consistent-hash.md) |
+| 04 | LRU Cache (O(1) Doubly Linked List + Hash Map) with TTL | [`lru_cache/`](src/system_design_lab/lru_cache/) | [`test_lru_cache.py`](tests/test_lru_cache.py) | [`04-lru-cache.md`](docs/04-lru-cache.md) |
 
 ## Daily Roadmap & Progress
 

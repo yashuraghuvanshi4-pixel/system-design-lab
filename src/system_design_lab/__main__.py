@@ -6,6 +6,7 @@ import argparse
 import sys
 
 from .consistent_hash import ConsistentHashRing
+from .lru_cache import LRUCache
 from .rate_limiter import (
     FixedWindowCounterRateLimiter,
     SlidingWindowCounterRateLimiter,
@@ -99,10 +100,35 @@ def _demo_consistent_hash() -> int:
     return 0
 
 
+def _demo_lru_cache() -> int:
+    print("=== LRU Cache with TTL Simulation ===")
+    clock = _StepClock(100.0)
+    cache = LRUCache[str, str](capacity=2, clock=clock)
+
+    cache.put("k1", "val1")
+    cache.put("k2", "val2")
+    print(f"Put k1, k2. Keys: {cache.keys()}")
+
+    print(f"Get k1 -> {cache.get('k1')}")
+    cache.put("k3", "val3")
+    print(f"Put k3 (capacity=2, evicts k2). Keys: {cache.keys()}")
+    print(f"Get k2 -> {cache.get('k2')}")
+
+    print("\nAdding item with TTL=5s...")
+    cache.put("k4", "val4", ttl=5.0)
+    print(f"Get k4 at t=100.0s -> {cache.get('k4')}")
+
+    clock.advance(6.0)
+    print(f"Get k4 at t=106.0s (expired) -> {cache.get('k4')}")
+
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
     "rate-limiter-counters": _demo_rate_limiter_counters,
     "consistent-hash": _demo_consistent_hash,
+    "lru-cache": _demo_lru_cache,
 }
 
 
