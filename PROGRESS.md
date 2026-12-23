@@ -23,3 +23,7 @@ Implemented **Consistent Hashing Ring with Virtual Nodes** under `src/system_des
 - Implemented **LRU Cache** with O(1) hash map and doubly linked list operations.
 - Added configurable **TTL** support with injectable clock for deterministic time-based eviction testing.
 - Created comprehensive unit tests in `tests/test_lru_cache.py` and architecture guide in `docs/04-lru-cache.md`.
+
+## Day 05 — 2026-12-23
+
+Implemented O(1) Least Frequently Used (LFU) cache with frequency buckets, doubly linked lists, deterministic tests, and architecture guide.

@@ -7,6 +7,7 @@ import sys
 
 from .consistent_hash import ConsistentHashRing
 from .lru_cache import LRUCache
+from .lfu_cache import LFUCache
 from .rate_limiter import (
     FixedWindowCounterRateLimiter,
     SlidingWindowCounterRateLimiter,
@@ -124,11 +125,28 @@ def _demo_lru_cache() -> int:
     return 0
 
 
+def _demo_lfu_cache() -> int:
+    print("=== LFU Cache Simulation ===")
+    cache = LFUCache[str, str](capacity=2)
+
+    cache.put("a", "1")
+    cache.put("b", "2")
+    print(f"Put a, b. Keys: {cache.keys()}")
+
+    print(f"Get a -> {cache.get('a')}")
+    cache.put("c", "3")
+    print(f"Put c (capacity=2, evicts b). Keys: {cache.keys()}")
+    print(f"Get b -> {cache.get('b')}")
+
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
     "rate-limiter-counters": _demo_rate_limiter_counters,
     "consistent-hash": _demo_consistent_hash,
     "lru-cache": _demo_lru_cache,
+    "lfu-cache": _demo_lfu_cache,
 }
 
 
