@@ -8,6 +8,7 @@ import sys
 from .consistent_hash import ConsistentHashRing
 from .lru_cache import LRUCache
 from .lfu_cache import LFUCache
+from .load_balancer import Backend, RoundRobinBalancer, WeightedRoundRobinBalancer, LeastConnectionsBalancer
 from .rate_limiter import (
     FixedWindowCounterRateLimiter,
     SlidingWindowCounterRateLimiter,
@@ -141,12 +142,37 @@ def _demo_lfu_cache() -> int:
     return 0
 
 
+def _demo_load_balancer() -> int:
+    print("=== Load Balancer Simulation ===")
+    print("\n1. Round Robin")
+    rr = RoundRobinBalancer([Backend("server-1"), Backend("server-2")])
+    for _ in range(3):
+        b = rr.next_backend()
+        print(f"  Routed to: {b.id if b else None}")
+
+    print("\n2. Weighted Round Robin")
+    wrr = WeightedRoundRobinBalancer([Backend("server-A", weight=3), Backend("server-B", weight=1)])
+    for _ in range(4):
+        b = wrr.next_backend()
+        print(f"  Routed to: {b.id if b else None}")
+
+    print("\n3. Least Connections")
+    lc = LeastConnectionsBalancer([Backend("server-X"), Backend("server-Y")])
+    b1 = lc.next_backend()
+    print(f"  Routed to: {b1.id} (acquiring connection)")
+    lc.acquire(b1.id)
+    b2 = lc.next_backend()
+    print(f"  Routed to: {b2.id} (least active connections)")
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
     "rate-limiter-counters": _demo_rate_limiter_counters,
     "consistent-hash": _demo_consistent_hash,
     "lru-cache": _demo_lru_cache,
     "lfu-cache": _demo_lfu_cache,
+    "load-balancer": _demo_load_balancer,
 }
 
 
