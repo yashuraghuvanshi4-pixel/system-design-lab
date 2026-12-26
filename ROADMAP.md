@@ -17,7 +17,7 @@ Each daily commit completes the **next unchecked item** below with:
 - [x] **Day 07** — Load Balancer: Consistent Hashing & Health-Check Routing
 
 ## Phase 2: Data Structures & Storage Internals
-- [ ] **Day 08** — Bloom Filter with Configurable False-Positive Rate
+- [x] **Day 08** — Bloom Filter with Configurable False-Positive Rate
 - [ ] **Day 09** — Count-Min Sketch for Heavy-Hitter Frequency Estimation
 - [ ] **Day 10** — HyperLogLog for Approximate Cardinality Counting
 - [ ] **Day 11** — Write-Ahead Log (WAL) with CRC32 Checksums & Recovery

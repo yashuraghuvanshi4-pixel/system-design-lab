@@ -8,6 +8,7 @@ import sys
 from .consistent_hash import ConsistentHashRing
 from .lru_cache import LRUCache
 from .lfu_cache import LFUCache
+from .bloom_filter import BloomFilter
 from .load_balancer import (
     Backend,
     RoundRobinBalancer,
@@ -194,11 +195,34 @@ def _demo_load_balancer_consistent_hash() -> int:
     lb.check_health()
     print(f"Ring Nodes after health check recovery: {lb.ring.nodes}")
 
-    print("\nRouting requests after recovery:")
+    print(
+        "\nRouting requests after recovery:"
+    )
     for k in keys:
         b = lb.next_backend(k)
         print(f"  Key {k} -> Backend {b.id if b else None}")
 
+    return 0
+
+
+def _demo_bloom_filter() -> int:
+    print("=== Bloom Filter Simulation ===")
+    bf = BloomFilter(capacity=1000, false_positive_rate=0.01)
+    print(f"Bloom Filter created with capacity=1000, target_fpr=0.01")
+    print(f"Calculated bit array size (m): {bf.size} bits")
+    print(f"Calculated hash functions (k): {bf.num_hashes}")
+
+    emails = ["alice@example.com", "bob@example.com", "charlie@example.com"]
+    print(f"\nAdding emails: {emails}")
+    bf.update(emails)
+
+    print("\nChecking membership:")
+    for email in ["alice@example.com", "dave@example.com"]:
+        present = email in bf
+        print(f"  Is '{email}' in filter? -> {present}")
+
+    print(f"\nCurrent item count: {bf.count}")
+    print(f"Estimated FPR: {bf.estimated_false_positive_rate():.6f}")
     return 0
 
 
@@ -210,6 +234,7 @@ DEMOS = {
     "lfu-cache": _demo_lfu_cache,
     "load-balancer": _demo_load_balancer,
     "load-balancer-consistent-hash": _demo_load_balancer_consistent_hash,
+    "bloom-filter": _demo_bloom_filter,
 }
 
 

@@ -39,3 +39,11 @@ Implemented robust load balancing algorithms including standard Round Robin, Smo
 - Added comprehensive unit tests in `tests/test_load_balancer_consistent_hash.py` verifying stateful remapping, health recovery, and connection tracking.
 - Authored architecture guide with Mermaid diagram in `docs/07-load-balancer-consistent-hash.md`.
 - Wired interactive simulation into `src/system_design_lab/__main__.py` under `load-balancer-consistent-hash`.
+
+## Day 08 — 2026-12-26
+
+### Bloom Filter with Configurable False-Positive Rate
+- Implemented `BloomFilter` in `src/system_design_lab/bloom_filter/filter.py` supporting automatic optimal bit array size ($m$) and hash function count ($k$) derivation from capacity ($n$) and false-positive rate ($p$).
+- Added comprehensive deterministic tests in `tests/test_bloom_filter.py` verifying true positive guarantees, bound false-positive rates, batch updates, and parameter validation.
+- Authored architecture guide in `docs/08-bloom-filter.md` complete with a Mermaid diagram.
+- Wired interactive demo into `src/system_design_lab/__main__.py` under `bloom-filter`.
