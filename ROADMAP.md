@@ -14,7 +14,7 @@ Each daily commit completes the **next unchecked item** below with:
 - [x] **Day 04** — LRU Cache (O(1) Doubly Linked List + Hash Map) with TTL
 - [x] **Day 05** — LFU Cache (O(1) Frequency Buckets)
 - [x] **Day 06** — Load Balancer: Round Robin, Weighted Round Robin & Least Connections
-- [ ] **Day 07** — Load Balancer: Consistent Hashing & Health-Check Routing
+- [x] **Day 07** — Load Balancer: Consistent Hashing & Health-Check Routing
 
 ## Phase 2: Data Structures & Storage Internals
 - [ ] **Day 08** — Bloom Filter with Configurable False-Positive Rate

@@ -7,6 +7,7 @@ from .balancer import (
     WeightedRoundRobinBalancer,
     LeastConnectionsBalancer,
 )
+from .consistent_hash_balancer import ConsistentHashLoadBalancer
 
 __all__ = [
     "Backend",
@@ -14,4 +15,5 @@ __all__ = [
     "RoundRobinBalancer",
     "WeightedRoundRobinBalancer",
     "LeastConnectionsBalancer",
+    "ConsistentHashLoadBalancer",
 ]

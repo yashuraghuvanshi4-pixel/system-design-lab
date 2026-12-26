@@ -8,7 +8,13 @@ import sys
 from .consistent_hash import ConsistentHashRing
 from .lru_cache import LRUCache
 from .lfu_cache import LFUCache
-from .load_balancer import Backend, RoundRobinBalancer, WeightedRoundRobinBalancer, LeastConnectionsBalancer
+from .load_balancer import (
+    Backend,
+    RoundRobinBalancer,
+    WeightedRoundRobinBalancer,
+    LeastConnectionsBalancer,
+    ConsistentHashLoadBalancer,
+)
 from .rate_limiter import (
     FixedWindowCounterRateLimiter,
     SlidingWindowCounterRateLimiter,
@@ -166,6 +172,36 @@ def _demo_load_balancer() -> int:
     return 0
 
 
+def _demo_load_balancer_consistent_hash() -> int:
+    print("=== Load Balancer: Consistent Hashing & Health-Check Routing Simulation ===")
+    
+    failed_nodes = {"server-2"}
+    health_checker = lambda b: b.id not in failed_nodes
+
+    backends = [Backend("server-1"), Backend("server-2"), Backend("server-3")]
+    lb = ConsistentHashLoadBalancer(replicas=10, backends=backends, health_checker=health_checker)
+    
+    print(f"Initial Ring Nodes (healthy only): {lb.ring.nodes}")
+
+    keys = ["user:101", "user:102", "user:103", "user:104"]
+    print("\nRouting requests while server-2 is down:")
+    for k in keys:
+        b = lb.next_backend(k)
+        print(f"  Key {k} -> Backend {b.id if b else None}")
+
+    print("\nSimulating recovery of server-2...")
+    failed_nodes.clear()
+    lb.check_health()
+    print(f"Ring Nodes after health check recovery: {lb.ring.nodes}")
+
+    print("\nRouting requests after recovery:")
+    for k in keys:
+        b = lb.next_backend(k)
+        print(f"  Key {k} -> Backend {b.id if b else None}")
+
+    return 0
+
+
 DEMOS = {
     "rate-limiter": _demo_rate_limiter,
     "rate-limiter-counters": _demo_rate_limiter_counters,
@@ -173,6 +209,7 @@ DEMOS = {
     "lru-cache": _demo_lru_cache,
     "lfu-cache": _demo_lfu_cache,
     "load-balancer": _demo_load_balancer,
+    "load-balancer-consistent-hash": _demo_load_balancer_consistent_hash,
 }
 
 

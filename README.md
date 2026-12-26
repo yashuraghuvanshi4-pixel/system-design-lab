@@ -29,6 +29,7 @@ make demo
 | 04 | LRU Cache (O(1) Doubly Linked List + Hash Map) with TTL | [`lru_cache/`](src/system_design_lab/lru_cache/) | [`test_lru_cache.py`](tests/test_lru_cache.py) | [`04-lru-cache.md`](docs/04-lru-cache.md) |
 | 05 | LFU Cache (O(1) Frequency Buckets) | [`lfu_cache/`](src/system_design_lab/lfu_cache/) | [`test_lfu_cache.py`](tests/test_lfu_cache.py) | [`05-lfu-cache.md`](docs/05-lfu-cache.md) |
 | 06 | Load Balancer: Round Robin, Weighted Round Robin & Least Connections | [`load_balancer/`](src/system_design_lab/load_balancer/) | [`test_load_balancer.py`](tests/test_load_balancer.py) | [`06-load-balancer.md`](docs/06-load-balancer.md) |
+| 07 | Load Balancer: Consistent Hashing & Health-Check Routing | [`load_balancer/`](src/system_design_lab/load_balancer/) | [`test_load_balancer_consistent_hash.py`](tests/test_load_balancer_consistent_hash.py) | [`07-load-balancer-consistent-hash.md`](docs/07-load-balancer-consistent-hash.md) |
 
 ## Daily Roadmap & Progress
 

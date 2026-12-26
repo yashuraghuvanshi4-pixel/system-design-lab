@@ -31,3 +31,11 @@ Implemented O(1) Least Frequently Used (LFU) cache with frequency buckets, doubl
 ## Day 06 — 2026-12-24
 
 Implemented robust load balancing algorithms including standard Round Robin, Smooth Weighted Round Robin, and Least Connections with active connection tracking, complete with unit tests and architecture notes.
+
+## Day 07 — 2026-12-26
+
+### Load Balancer: Consistent Hashing & Health-Check Routing
+- Implemented `ConsistentHashLoadBalancer` combining consistent hashing rings with dynamic health-check probe integration in `src/system_design_lab/load_balancer/consistent_hash_balancer.py`.
+- Added comprehensive unit tests in `tests/test_load_balancer_consistent_hash.py` verifying stateful remapping, health recovery, and connection tracking.
+- Authored architecture guide with Mermaid diagram in `docs/07-load-balancer-consistent-hash.md`.
+- Wired interactive simulation into `src/system_design_lab/__main__.py` under `load-balancer-consistent-hash`.
