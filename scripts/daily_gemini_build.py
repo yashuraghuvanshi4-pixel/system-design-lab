@@ -29,12 +29,11 @@ DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_FALLBACK_MODELS = (
     "gemini-3.6-flash",
     "gemini-3.8-flash",
-    "gemini-2.5-flash-lite",
 )
 ALLOWED_PREFIXES = ("src/system_design_lab/", "tests/", "docs/")
 AUTO_MANAGED_ROOT_DOCS = frozenset({"ROADMAP.md", "README.md", "PROGRESS.md"})
 MAX_ATTEMPTS = 3
-API_TIMEOUT_SECONDS = 90
+API_TIMEOUT_SECONDS = 45
 MAX_CONTEXT_CHARS = 24000
 RETRIES_PER_MODEL = 2
 TRANSIENT_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
