@@ -26,9 +26,19 @@ from typing import Any
 
 IST = timezone(timedelta(hours=5, minutes=30))
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_FALLBACK_MODELS = (
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-2.5-flash-lite",
+)
 ALLOWED_PREFIXES = ("src/system_design_lab/", "tests/", "docs/")
+AUTO_MANAGED_ROOT_DOCS = frozenset({"ROADMAP.md", "README.md", "PROGRESS.md"})
 MAX_ATTEMPTS = 3
-API_TIMEOUT_SECONDS = 120
+API_TIMEOUT_SECONDS = 90
+MAX_CONTEXT_CHARS = 24000
+RETRIES_PER_MODEL = 2
+TRANSIENT_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
+SKIP_MODEL_HTTP_CODES = frozenset({400, 403, 404})
 
 UNCHECKED_RE = re.compile(r"^- \[ \] \*\*Day (\d+)\*\* — (.+)$", re.MULTILINE)
 ANY_DAY_RE = re.compile(r"^- \[[ xX]\] \*\*Day (\d+)\*\* — (.+)$", re.MULTILINE)
@@ -160,7 +170,14 @@ def validate_payload(payload: dict[str, Any], milestone: Milestone, date_str: st
     for item in raw_files:
         if not isinstance(item, dict):
             raise ValueError("Each file entry must be an object")
-        path = validate_rel_path(str(item.get("path", "")))
+        raw_path = str(item.get("path", "")).strip().replace("\\", "/")
+        if raw_path in AUTO_MANAGED_ROOT_DOCS:
+            print(f"Note: ignoring auto-managed file {raw_path!r} in model payload.")
+            continue
+        if raw_path.startswith("docs/PROGRESS_ENTRY_"):
+            print(f"Note: ignoring redundant progress entry file {raw_path!r} in model payload.")
+            continue
+        path = validate_rel_path(raw_path)
         if path in seen_paths:
             raise ValueError(f"Duplicate file path in payload: {path}")
         seen_paths.add(path)
@@ -172,6 +189,9 @@ def validate_payload(payload: dict[str, Any], milestone: Milestone, date_str: st
         if not content.endswith("\n"):
             content += "\n"
         cleaned_files.append({"path": path, "content": content})
+
+    if not cleaned_files:
+        raise ValueError("files must contain at least one allowed source/test/doc file")
 
     if not any(f["path"].startswith("tests/test_") and f["path"].endswith(".py") for f in cleaned_files):
         raise ValueError("Payload must include at least one unit test file under tests/test_*.py")
@@ -247,6 +267,42 @@ def update_progress(progress_text: str, entry: str) -> str:
     return progress_text.rstrip() + "\n\n" + entry.strip() + "\n"
 
 
+def collect_relevant_module_context(repo_root: Path, milestone: Milestone) -> str:
+    """Return source snippets for existing packages referenced by the milestone."""
+    src_root = repo_root / "src" / "system_design_lab"
+    if not src_root.exists():
+        return ""
+
+    title_tokens = {
+        tok
+        for tok in re.split(r"[^a-z0-9]+", milestone.title.lower())
+        if len(tok) >= 3
+    }
+
+    sections: list[str] = []
+    total_chars = 0
+
+    for pkg_dir in sorted(p for p in src_root.iterdir() if p.is_dir() and p.name != "__pycache__"):
+        pkg_tokens = {t for t in pkg_dir.name.lower().split("_") if len(t) >= 3}
+        is_relevant = bool(title_tokens) and any(
+            pt in title_tokens or any(tt.startswith(pt) or pt.startswith(tt) for tt in title_tokens)
+            for pt in pkg_tokens
+        )
+        if not is_relevant:
+            continue
+
+        for py_file in sorted(pkg_dir.glob("*.py")):
+            rel = py_file.relative_to(repo_root).as_posix()
+            text = py_file.read_text(encoding="utf-8").strip()
+            block = f"### `{rel}`\n```python\n{text}\n```"
+            if total_chars + len(block) > MAX_CONTEXT_CHARS:
+                break
+            sections.append(block)
+            total_chars += len(block)
+
+    return "\n\n".join(sections)
+
+
 def build_prompt(
     repo_root: Path,
     milestone: Milestone,
@@ -258,6 +314,7 @@ def build_prompt(
     readme_md = (repo_root / "README.md").read_text(encoding="utf-8")
     roadmap_md = (repo_root / "ROADMAP.md").read_text(encoding="utf-8")
     sample_doc = (repo_root / "docs/01-rate-limiter.md").read_text(encoding="utf-8")
+    relevant_context = collect_relevant_module_context(repo_root, milestone)
 
     if milestone.is_new:
         task_line = (
@@ -278,8 +335,9 @@ def build_prompt(
         "",
         "Strict requirements:",
         "1. Zero external dependencies: Python 3.10+ standard library only.",
-        "2. All files MUST live strictly under `src/system_design_lab/`, `tests/`, or `docs/`.",
-        "3. Do NOT modify or delete existing module files or existing test files (only update `src/system_design_lab/__main__.py` to KEEP all existing demos and wire in the new demo).",
+        "2. All entries in `files` MUST live strictly under `src/system_design_lab/`, `tests/`, or `docs/`.",
+        "   DO NOT include `ROADMAP.md`, `README.md`, `PROGRESS.md`, or `docs/PROGRESS_ENTRY_*.md` in `files` — the runner updates those automatically from your JSON fields.",
+        "3. Do NOT overwrite or delete existing module files or existing test files. Add NEW module files (and import existing classes exactly as defined below). Only update `src/system_design_lab/__main__.py` to KEEP all existing demos and wire in the new demo.",
         f"4. Add comprehensive deterministic `unittest` tests under `tests/test_<module>.py` (use injectable clocks/seeds, never `time.sleep` flakiness).",
         f"5. Add a concise architecture guide under `docs/{milestone.day:02d}-<slug>.md` with at least one valid Mermaid diagram.",
         "6. Keep all existing demos working in `src/system_design_lab/__main__.py` and register the new kebab-case `demo_name` in `DEMOS`.",
@@ -301,10 +359,20 @@ def build_prompt(
         "```python",
         main_py.strip(),
         "```",
+    ]
+
+    if relevant_context:
+        parts.extend([
+            "",
+            "Relevant existing module source code (reuse these exact class names/signatures; do NOT rewrite these files):",
+            relevant_context,
+        ])
+
+    parts.extend([
         "",
         "Style reference (`docs/01-rate-limiter.md`):",
         sample_doc.strip(),
-    ]
+    ])
 
     if previous_error:
         parts.extend([
@@ -318,7 +386,16 @@ def build_prompt(
     return "\n".join(parts)
 
 
-def call_gemini(api_key: str, model: str, prompt: str) -> dict[str, Any]:
+def parse_model_chain(primary: str, fallbacks_raw: str) -> list[str]:
+    chain: list[str] = []
+    for raw in [primary, *fallbacks_raw.split(",")]:
+        name = raw.strip()
+        if name and name not in chain:
+            chain.append(name)
+    return chain
+
+
+def _call_single_model(api_key: str, model: str, prompt: str) -> dict[str, Any]:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "contents": [{"parts": [{"text": prompt}]}],
@@ -335,34 +412,53 @@ def call_gemini(api_key: str, model: str, prompt: str) -> dict[str, Any]:
     }
 
     last_err: Exception | None = None
-    for retry in range(3):
+    for retry in range(RETRIES_PER_MODEL):
         req = urllib.request.Request(url, data=data, headers=headers, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=API_TIMEOUT_SECONDS) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
             candidates = raw.get("candidates") or []
             if not candidates:
-                raise RuntimeError(f"Gemini returned no candidates: {raw!r}")
+                raise RuntimeError(f"Gemini ({model}) returned no candidates: {raw!r}")
             parts = candidates[0].get("content", {}).get("parts", [])
             text = "".join(p.get("text", "") for p in parts).strip()
             if not text:
-                raise RuntimeError("Gemini returned empty text content")
+                raise RuntimeError(f"Gemini ({model}) returned empty text content")
             return json.loads(text)
         except urllib.error.HTTPError as exc:
             err_body = exc.read().decode("utf-8", errors="replace")
-            last_err = RuntimeError(f"Gemini HTTP {exc.code}: {err_body[:1000]}")
-            if exc.code in (429, 500, 502, 503, 504) and retry < 2:
-                time.sleep(5 * (retry + 1))
+            last_err = RuntimeError(f"Gemini ({model}) HTTP {exc.code}: {err_body[:1000]}")
+            if exc.code in SKIP_MODEL_HTTP_CODES:
+                raise last_err from exc
+            if exc.code in TRANSIENT_HTTP_CODES and retry < RETRIES_PER_MODEL - 1:
+                delay = 5 * (3 ** retry)
+                print(f"Model {model} returned HTTP {exc.code}; retrying in {delay}s...", file=sys.stderr)
+                time.sleep(delay)
                 continue
             raise last_err from exc
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-            last_err = exc
-            if retry < 2:
-                time.sleep(5 * (retry + 1))
+            last_err = RuntimeError(f"Gemini ({model}) error: {exc}")
+            if retry < RETRIES_PER_MODEL - 1:
+                delay = 5 * (3 ** retry)
+                print(f"Model {model} error ({exc}); retrying in {delay}s...", file=sys.stderr)
+                time.sleep(delay)
                 continue
-            raise
+            raise last_err from exc
     assert last_err is not None
     raise last_err
+
+
+def call_gemini(api_key: str, models: list[str], prompt: str) -> tuple[dict[str, Any], str]:
+    errors: list[str] = []
+    for model in models:
+        try:
+            payload = _call_single_model(api_key, model, prompt)
+            return payload, model
+        except Exception as exc:
+            msg = str(exc)
+            errors.append(msg)
+            print(f"Model {model} failed: {msg}", file=sys.stderr)
+    raise RuntimeError("All candidate models failed:\n" + "\n".join(errors))
 
 
 def run_verification(repo_root: Path, demo_name: str) -> tuple[bool, str]:
@@ -433,6 +529,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument("--model", default=os.environ.get("GEMINI_MODEL", DEFAULT_MODEL))
+    parser.add_argument(
+        "--fallback-models",
+        default=os.environ.get("GEMINI_FALLBACK_MODELS", ",".join(DEFAULT_FALLBACK_MODELS)),
+        help="Comma-separated fallback models tried if the primary model fails or errors.",
+    )
     parser.add_argument("--date", default=today_ist(), help="Override build date (YYYY-MM-DD, IST).")
     parser.add_argument("--force", action="store_true", help="Run even if PROGRESS.md already has today's date.")
     parser.add_argument("--dry-run", action="store_true", help="Validate and verify, then roll back all file changes.")
@@ -461,17 +562,23 @@ def main(argv: list[str] | None = None) -> int:
         print("Error: GEMINI_API_KEY environment variable is not set.", file=sys.stderr)
         return 1
 
+    model_chain = parse_model_chain(args.model, args.fallback_models)
     milestone = find_next_milestone(roadmap_text)
     target_label = f"Day {milestone.day:02d}" + (f" — {milestone.title}" if milestone.title else " (new advanced milestone)")
-    print(f"Building {target_label} for {args.date} using model {args.model}...")
+    print(f"Building {target_label} for {args.date} using model chain: {', '.join(model_chain)}...")
 
     last_error: str | None = None
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        print(f"Attempt {attempt}/{MAX_ATTEMPTS}...")
+        # On retries after a validation/test failure, rotate the preferred model
+        # so a stronger fallback can recover from repeated code-generation mistakes.
+        offset = (attempt - 1) % len(model_chain)
+        attempt_models = model_chain[offset:] + model_chain[:offset]
+        print(f"Attempt {attempt}/{MAX_ATTEMPTS} (starting with {attempt_models[0]})...")
         backups: dict[Path, bytes | None] = {}
         try:
             prompt = build_prompt(repo_root, milestone, args.date, previous_error=last_error)
-            raw_payload = call_gemini(api_key, args.model, prompt)
+            raw_payload, used_model = call_gemini(api_key, attempt_models, prompt)
+            print(f"Received payload from {used_model}.")
             validated = validate_payload(raw_payload, milestone, args.date)
 
             backups = apply_files(repo_root, validated["files"])
@@ -483,7 +590,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
 
             if args.dry_run:
-                print(f"Dry run succeeded for Day {validated['day_number']:02d}: {validated['milestone_title']}")
+                print(f"Dry run succeeded for Day {validated['day_number']:02d}: {validated['milestone_title']} (model: {used_model})")
                 restore_files(backups)
                 write_github_outputs(validated["commit_message"], validated["milestone_title"], validated["demo_name"], built=False)
                 return 0
@@ -501,7 +608,7 @@ def main(argv: list[str] | None = None) -> int:
                 encoding="utf-8",
             )
 
-            print(f"Success: {validated['commit_message']} (demo: {validated['demo_name']})")
+            print(f"Success: {validated['commit_message']} (demo: {validated['demo_name']}, model: {used_model})")
             write_github_outputs(
                 validated["commit_message"],
                 f"Day {validated['day_number']:02d} — {validated['milestone_title']}",
